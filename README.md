@@ -44,8 +44,8 @@ graph TD
         UI1[React Dashboard]
     end
 
-    S1 -- "WebSocket\nRaw Latency Arrays" --> API
-    S2 -- "WebSocket\nRaw Latency Arrays" --> API
+    S1 -- "WebSocket\n/ws/v1/telemetry" --> API
+    S2 -- "WebSocket\n/ws/v1/telemetry" --> API
     
     API -- "Inference Request" --> AI
     AI -- "0.0 - 1.0 Threat Prob" --> API
