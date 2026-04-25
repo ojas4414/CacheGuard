@@ -1,0 +1,68 @@
+# filepath: docker/docker-compose.yml
+# Full stack: CacheGuard API + Vite frontend (nginx) + Prometheus + Grafana
+
+version: "3.9"
+
+services:
+  cacheguard-api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: cacheguard-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - LOG_LEVEL=INFO
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:80
+    volumes:
+      - ../cacheguard/model:/app/cacheguard/model:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - cacheguard-net
+
+  cacheguard-frontend:
+    image: nginx:alpine
+    container_name: cacheguard-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ../frontend/dist:/usr/share/nginx/html:ro
+    depends_on:
+      - cacheguard-api
+    networks:
+      - cacheguard-net
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: cacheguard-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - cacheguard-net
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: cacheguard-grafana
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=cacheguard
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - cacheguard-net
+
+networks:
+  cacheguard-net:
+    driver: bridge
